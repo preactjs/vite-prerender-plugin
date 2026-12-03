@@ -21,4 +21,12 @@ test('Should support isomorphic fetch', async () => {
     assert.match(prerenderedHtml, '<body>Local fetch works');
 });
 
+test('Should support dynamic imports with hashed preload markers', async () => {
+    await loadFixture('features/hashed-preload-marker', env);
+    await viteBuild(env.tmp.path);
+
+    const prerenderedHtml = await getOutputFile(env.tmp.path, 'index.html');
+    assert.match(prerenderedHtml, '<h1>Lazy import works</h1>');
+});
+
 test.run();

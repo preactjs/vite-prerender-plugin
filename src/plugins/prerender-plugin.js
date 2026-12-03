@@ -350,12 +350,18 @@ export function prerenderPlugin({ prerenderScript, renderTarget, additionalPrere
             for (const output of Object.keys(bundle)) {
                 if (!output.endsWith('.js') || bundle[output].type !== 'chunk') continue;
 
+                const code = /** @type {OutputChunk} */ (bundle[output]).code;
+
+                // As of Vite 8.4.0, the preload marker may carry a hash suffix,
+                // i.e., `__VITE_PRELOAD__<hash>`, so we need to define those too
+                for (const [marker] of code.matchAll(/__VITE_PRELOAD__[\da-f]{32}/g)) {
+                    // @ts-ignore
+                    globalThis[marker] = [];
+                }
+
                 const assetPath = path.join(tmpDir, output);
                 await fs.mkdir(path.dirname(assetPath), { recursive: true });
-                await fs.writeFile(
-                    assetPath,
-                    /** @type {OutputChunk} */ (bundle[output]).code,
-                );
+                await fs.writeFile(assetPath, code);
 
                 if (/** @type {OutputChunk} */ (bundle[output]).exports?.includes('prerender')) {
                     prerenderEntry = /** @type {OutputChunk} */ (bundle[output]);
