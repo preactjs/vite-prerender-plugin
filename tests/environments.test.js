@@ -22,7 +22,7 @@ test('Should skip plugin during SSR build', async () => {
         message = error.message;
     }
 
-    assert.match(message, '');
+    assert.equal(message, '');
 });
 
 test('Should skip plugin during SSR build (CLI)', async () => {
