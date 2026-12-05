@@ -352,13 +352,18 @@ export function prerenderPlugin({ prerenderScript, renderTarget, additionalPrere
 
                 const assetPath = path.join(tmpDir, output);
                 await fs.mkdir(path.dirname(assetPath), { recursive: true });
-                await fs.writeFile(
-                    assetPath,
-                    /** @type {OutputChunk} */ (bundle[output]).code,
-                );
 
-                if (/** @type {OutputChunk} */ (bundle[output]).exports?.includes('prerender')) {
-                    prerenderEntry = /** @type {OutputChunk} */ (bundle[output]);
+                const outputChunk = /** @type {OutputChunk} */ (bundle[output]),
+                    matches = outputChunk.code.matchAll(/__VITE_PRELOAD__\w+/g);
+
+                for (const match of matches) {
+                    globalThis[match[0]] = [];
+                }
+
+                await fs.writeFile(assetPath, outputChunk.code);
+
+                if (outputChunk.exports?.includes('prerender')) {
+                    prerenderEntry = outputChunk;
                 }
             }
             if (!prerenderEntry) {
