@@ -106,7 +106,7 @@ test('Should support custom output filenames', async () => {
         message = error.message;
     }
 
-    assert.match(message, '');
+    assert.equal(message, '');
 });
 
 test.run();
