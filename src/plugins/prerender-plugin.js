@@ -267,7 +267,7 @@ export function prerenderPlugin({ prerenderScript, renderTarget, additionalPrere
                 };
             }
         },
-        async generateBundle(_opts, bundle) {
+        async generateBundle(outputOptions, bundle) {
             if (ssrBuild) return;
             // @ts-ignore
             globalThis.location = {};
@@ -403,20 +403,29 @@ export function prerenderPlugin({ prerenderScript, renderTarget, additionalPrere
                             this.error(message);
                         }
 
-                        const sourcePath = path.join(
-                            viteConfig.root,
-                            source.replace(/^(..\/)*/, ''),
+                        const outputDir = outputOptions.dir
+                            ? outputOptions.dir
+                            : outputOptions.file
+                            ? path.dirname(outputOptions.file)
+                            : path.resolve(viteConfig.root, viteConfig.build.outDir);
+                        const mapFileName =
+                            prerenderEntry.sourcemapFileName ?? prerenderEntry.fileName;
+                        const sourcePath = path.resolve(
+                            outputDir,
+                            path.dirname(mapFileName),
+                            source,
                         );
-                        const sourceContent = await fs.readFile(sourcePath, 'utf-8');
+                        message += `\n\n> ${sourcePath}:${line}:${column + 1}\n`;
 
-                        // TODO: `line` uses below are off by one with Vite 8, might be a bug?
-                        // Not the end of the world for now though it's annoying.
+                        const sourceContent = consumer.sourceContentFor(source, true);
+                        if (sourceContent != null) {
+                            // TODO: `line` uses below are off by one with Vite 8, might be a bug?
+                            // Not the end of the world for now though it's annoying.
 
-                        // `simple-code-frame` has 1-based line numbers
-                        const frame = createCodeFrame(sourceContent, line - 1, column);
-                        message += `\n
-                            > ${sourcePath}:${line}:${column + 1}\n
-                            ${frame}`.replace(/^ {28}/gm, '');
+                            // `simple-code-frame` has 1-based line numbers
+                            const frame = createCodeFrame(sourceContent, line - 1, column);
+                            message += `\n${frame}`;
+                        }
                     });
                 }
 

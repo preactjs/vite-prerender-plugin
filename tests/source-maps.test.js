@@ -111,4 +111,41 @@ test('Should use sourcemaps to display error positioning for throws during prere
     assert.match(message, 'src/index.js:2:5');
 });
 
+test('Should display source frames for modules outside the Vite root', async () => {
+    const app = path.join(env.tmp.path, 'app');
+    const shared = path.join(env.tmp.path, 'shared');
+    await fs.mkdir(app);
+    await fs.mkdir(shared);
+    await loadFixture('simple', { tmp: { ...env.tmp, path: app } });
+    await writeFixtureFile(
+        shared,
+        'prerender.js',
+        dedent`
+        export function fail() {
+            throw new Error('Failure in shared package');
+        }`,
+    );
+    await writeFixtureFile(
+        app,
+        'src/index.js',
+        dedent`
+        import { fail } from '../../shared/prerender.js';
+        export function prerender() {
+            fail();
+            return '<h1>Unreachable</h1>';
+        }`,
+    );
+
+    let message = '';
+    try {
+        await viteBuild(app);
+    } catch (error) {
+        message = error.message;
+    }
+
+    assert.match(message, 'Error: Failure in shared package');
+    assert.match(message, path.join(shared, 'prerender.js') + ':2:');
+    assert.match(message, "throw new Error('Failure in shared package')");
+});
+
 test.run();
